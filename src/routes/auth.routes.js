@@ -7,11 +7,11 @@ import checkEmail from "../middlewares/checkEmail.middleware.js";
 import checkPhone from "../middlewares/checkPhone.middleware.js";
 import comparePassword from "../middlewares/comparePassword.middleware.js";
 
-const router = Router();
+const authRoutes = Router();
 
-router.post("/register", validate(registerSchema), hashPassword, checkEmail, register);
-router.post("/login", validate(loginByEmailSchema), checkEmail, comparePassword, loginByEmail);
-router.post("/login/phone", validate(loginByPhoneSchema), checkPhone, comparePassword, loginByPhone);
-router.get("/verify/:id", verifyEmail);
+authRoutes.post("/register", validate(registerSchema), hashPassword, checkEmail, register);
+authRoutes.post("/login", validate(loginByEmailSchema), checkEmail, comparePassword, loginByEmail);
+authRoutes.post("/login/phone", validate(loginByPhoneSchema), checkPhone, comparePassword, loginByPhone);
+authRoutes.get("/verify/:id", verifyEmail);
 
-export default router;
+export default authRoutes;
