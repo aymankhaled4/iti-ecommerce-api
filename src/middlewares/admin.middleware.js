@@ -1,6 +1,6 @@
 import db from "../config/firebase.js";
 import { sendError } from "../utils/response.js";
-import { ROLES } from "../utils/constants.js";
+import { ROLES } from "../constants/constants.js";
 
 const adminMiddleware = async (req, res, next) => {
     try {

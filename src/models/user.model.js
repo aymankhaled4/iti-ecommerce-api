@@ -9,6 +9,8 @@ export const createUser = async (userData) => {
         phone: userData.phone || null,
         password: userData.password,
         role: ROLES.CUSTOMER,
+        isDeleted: false,
+        isApproved: true,
         isVerified: false,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
@@ -51,4 +53,9 @@ export const updateUser = async (id, updateData) => {
         ...updateData,
         updatedAt: FieldValue.serverTimestamp(),
     });
+};
+
+export const getAllUsers = async () => {
+    const snapshot = await db.collection("users").where("isDeleted", "==", false).get();
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 };
