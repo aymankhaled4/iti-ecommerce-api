@@ -17,7 +17,7 @@ export const register = async (req, res, next) => {
                 <h2>Welcome ${name}!</h2>
                 <p>Your account has been created successfully.</p>
                 <p>Click below to verify your email:</p>
-                <a href="http://localhost:3000/api/auth/verify/${userId}"
+                <a href="http://localhost:3000/verify/${userId}"
                    style="padding:10px 20px; background:#007bff; color:#fff;
                           text-decoration:none; border-radius:5px;">
                     Verify Email
