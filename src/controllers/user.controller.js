@@ -1,40 +1,27 @@
-// import { getUsers, getSpecificUser, addUser, editUser, removeUser } from '../models/user.model.js';
-// import jwt from 'jsonwebtoken';
+import { findUserById, updateUser } from "../models/user.model.js";
+import { sendSuccess, sendError } from "../utils/response.js";
+import { updateProfileSchema } from "../validation/user.validation.js";
 
-// export const getAllUsers = async (req, res) => {
-//     const users = await getUsers();
-//     res.json(users);
-// }
+export const getProfile = async (req, res, next) => {
+    try {
+        const user = await findUserById(req.user.id);
+        if (!user) return sendError(res, "User not found", 404);
 
-// export const getUserById = async (req, res) => {
-//     let id = req.params.id;
-//     let user = await getSpecificUser(id);
-//     res.json(user);
-// }
+        return sendSuccess(res, user);
+    } catch (err) {
+        next(err);
+    }
+};
 
-// export const createUser = async (req, res) => {
-//     let userId = await addUser(req.body);
-//     res.status(201).json({ message: 'User added successfully', id: userId });
-// }
+export const updateProfile = async (req, res, next) => {
+    try {
+        const { error } = updateProfileSchema.validate(req.body);
+        if (error) return sendError(res, error.details[0].message, 400);
 
-// export const updateUser = async (req, res) => {
-//     let id = req.params.id;
-//     await editUser(id, req.body);
-//     res.status(200).json({ message: 'User updated successfully' });
-// }
+        await updateUser(req.user.id, req.body);
 
-// export const deleteUser = async (req, res) => {
-//     let id = req.params.id;
-//     await removeUser(id);
-//     res.status(200).json({ message: 'User deleted successfully' });
-// }
-
-// export const register = async (req, res) => {
-//     let newUserId = await addUser(req.body);
-//     res.status(201).json({ message: 'User registered successfully', id: newUserId });
-// }
-
-// export const login = async (req, res) => {
-//     let token = jwt.sign({ id: req.user.id, email: req.user.email }, 'secret');
-//     res.status(200).json({ message: 'User logged in successfully', token: token });
-// }
+        return sendSuccess(res, null);
+    } catch (err) {
+        next(err);
+    }
+};
