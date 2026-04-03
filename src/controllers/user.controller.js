@@ -1,4 +1,4 @@
-import { getUsers, getSpecificUser, addUser, editUser, removeUser } from '../models/user.model';
+import { getUsers, getSpecificUser, addUser, editUser, removeUser } from '../models/user.model.js';
 import jwt from 'jsonwebtoken';
 
 export const getAllUsers = async (req, res) => {
