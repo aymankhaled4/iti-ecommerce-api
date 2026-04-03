@@ -1,8 +1,8 @@
-import admin from 'firebase-admin';
-import serviceAccount from '../serviceAccountKey.json' assert { type: 'json' };
+import admin from "firebase-admin";
+import serviceAccount from "../../serviceAccountKey.json" with { type: "json" };
 
 admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount)
+  credential: admin.credential.cert(serviceAccount),
 });
 
 let db = admin.firestore();
