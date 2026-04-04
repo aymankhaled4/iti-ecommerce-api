@@ -9,7 +9,7 @@ const app = express();
 app.use(express.json());
 app.use(authRoutes);
 app.use(userRoutes);
-app.use(adminRoutes);
-app.use("/products", productRoutes);
+app.use('/admin', adminRoutes);
+app.use(productRoutes);
 
 export default app;
