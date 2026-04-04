@@ -6,5 +6,5 @@ const app = express();
 
 app.use(express.json());
 app.use(userRoutes);
-app.use("/api/payment", paymentRoutes);
+app.use(paymentRoutes);
 export default app;

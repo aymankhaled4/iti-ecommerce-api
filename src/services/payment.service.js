@@ -45,3 +45,11 @@ export const createCheckoutSession = async (orders, paymentMethod) => {
 
   return session;
 };
+
+export const retrieveCheckoutSession = async (sessionId) => {
+  if (!sessionId) {
+    throw new Error("Missing session_id query parameter");
+  }
+  // return all data relative to payment 
+  return stripe.checkout.sessions.retrieve(sessionId);
+};
