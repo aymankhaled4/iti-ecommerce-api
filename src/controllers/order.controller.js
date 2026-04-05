@@ -1,6 +1,6 @@
 
 import * as Order from "../models/order.model.js";
-import { ORDER_STATUS } from "../constants.js";
+import { ORDER_STATUS } from "../constants/constants.js";
 
 export const createOrder = async (req, res) => {
   try {
