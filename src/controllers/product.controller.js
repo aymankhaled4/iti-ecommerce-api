@@ -1,10 +1,13 @@
-import { createProduct,findProductById,updateProduct,deleteProduct,getAllProducts} from "../models/product.model.js";
+import { createProduct, findProductById, updateProduct, deleteProduct, getAllProducts } from "../models/product.model.js";
 import { sendSuccess, sendError } from "../utils/response.js";
-import { productQuerySchema } from "../validation/product.validation.js";
+import { productQuerySchema, createProductSchema } from "../validation/product.validation.js";
 
 export const addProduct = async (req, res, next) => {
     try {
-        const productId = await createProduct({ ...req.body, sellerId: req.user.id });
+        const { error } = createProductSchema.validate(req.body);
+        if (error) return sendError(res, error.details[0].message, 400);
+
+        const productId = await createProduct({ ...req.body });
         return sendSuccess(res, { id: productId }, 201);
     } catch (err) {
         next(err);

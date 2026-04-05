@@ -1,21 +1,21 @@
 import Joi from "joi";
 
 export const createProductSchema = Joi.object({
-    name: Joi.string().min(2).max(100).required(),
+    name: Joi.string().min(3).max(100).required(),
     description: Joi.string().min(10).max(1000).required(),
     price: Joi.number().positive().required(),
     category: Joi.string().required(),
     images: Joi.array().items(Joi.string().uri()).optional(),
-    stock: Joi.number().integer().min(0).required(),
+    stock: Joi.number().integer().min(1).required(),
 });
 
 export const updateProductSchema = Joi.object({
-    name: Joi.string().min(2).max(100).optional(),
+    name: Joi.string().min(3).max(100).optional(),
     description: Joi.string().min(10).max(1000).optional(),
     price: Joi.number().positive().optional(),
     category: Joi.string().optional(),
     images: Joi.array().items(Joi.string().uri()).optional(),
-    stock: Joi.number().integer().min(0).optional(),
+    stock: Joi.number().integer().min(1).optional(),
 }).min(1);
 
 export const productQuerySchema = Joi.object({
