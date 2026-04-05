@@ -1,45 +1,103 @@
-
 import * as Order from "../models/order.model.js";
+import { findUserById } from "../models/user.model.js";
 import { ORDER_STATUS } from "../constants/constants.js";
+import { sendError, sendSuccess } from "../utils/response.js";
+import { sendEmail } from "../utils/email.js";
 
 export const createOrder = async (req, res) => {
   try {
     const items = req.body.items;
     const totalPrice = items.reduce(
       (sum, item) => sum + item.amount * item.quantity,
-      0
+      0,
     );
 
     const orderData = {
       userId: req.user.id,
+      userEmail: req.user.email,
       items,
       totalPrice,
       status: ORDER_STATUS.PENDING,
-      createdAt: new Date()
+      createdAt: new Date(),
     };
 
     const order = await Order.createOrder(orderData);
-    res.status(201).json(order);
+
+    try {
+      await sendEmail({
+        to: req.user.email,
+        subject: `Order #${order.id} Placed Successfully`,
+        html: `<p>Your order has been placed successfully with status <strong>${ORDER_STATUS.PENDING}</strong>.</p>
+             <p>Total Price: $${totalPrice}</p>`,
+      });
+    } catch (emailErr) {
+      console.error("Order confirmation email failed:", emailErr);
+    }
+
+    return sendSuccess(res, order, 201);
   } catch (err) {
-    res.status(500).json({ message: "Failed to create order", error: err.message });
+    console.error(err);
+    return sendError(res, "Failed to create order", 500);
   }
 };
 
 export const getOrder = async (req, res) => {
-  const order = await Order.getOrderById(req.params.id);
-  if (!order) return res.status(404).json({ message: "Order not found" });
-  res.json(order);
+  try {
+    const order = await Order.getOrderById(req.params.id);
+    if (!order) return sendError(res, "Order not found", 404);
+    return sendSuccess(res, order);
+  } catch (err) {
+    console.error(err);
+    return sendError(res, "Failed to fetch order", 500);
+  }
+};
+
+export const getUserOrders = async (req, res) => {
+  try {
+    const orders = await Order.getOrdersByUserId(req.user.id);
+    return sendSuccess(res, orders);
+  } catch (err) {
+    console.error(err);
+    return sendError(res, "Failed to fetch user orders", 500);
+  }
+};
+
+export const getAllOrders = async (req, res) => {
+  try {
+    const orders = await Order.getAllOrders();
+    return sendSuccess(res, orders);
+  } catch (err) {
+    console.error(err);
+    return sendError(res, "Failed to fetch all orders", 500);
+  }
 };
 
 export const updateOrderStatus = async (req, res) => {
   try {
     const { status } = req.body;
-    if (!Object.values(ORDER_STATUS).includes(status)) {
-      return res.status(400).json({ message: "Invalid status" });
+
+    const existingOrder = await Order.getOrderById(req.params.id);
+    if (!existingOrder) return sendError(res, "Order not found", 404);
+
+    const order = await Order.updateOrderStatus(req.params.id, status);
+
+    const user = existingOrder.userEmail
+      ? { email: existingOrder.userEmail }
+      : await findUserById(existingOrder.userId);
+
+    try {
+      await sendEmail({
+        to: user?.email || req.user.email,
+        subject: `Order #${order.id} Status Updated`,
+        html: `<p>Your order status has been updated to <strong>${status}</strong>.</p>`,
+      });
+    } catch (emailErr) {
+      console.error("Order status email failed:", emailErr);
     }
-    await Order.updateOrderStatus(req.params.id, status);
-    res.json({ message: `Order updated to ${status}` });
+
+    return sendSuccess(res, { message: `Order updated to ${status}` });
   } catch (err) {
-    res.status(500).json({ message: "Failed to update order" });
+    console.error(err);
+    return sendError(res, "Failed to update order", 500);
   }
 };

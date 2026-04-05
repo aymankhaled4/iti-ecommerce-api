@@ -13,6 +13,17 @@ export const getOrderById = async (id) => {
   return { id: doc.id, ...doc.data() };
 };
 
+export const getOrdersByUserId = async (userId) => {
+  const snapshot = await collection.where("userId", "==", userId).get();
+  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+};
+
+export const getAllOrders = async () => {
+  const snapshot = await collection.get();
+  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+};
+
 export const updateOrderStatus = async (id, status) => {
   await collection.doc(id).update({ status });
+  return getOrderById(id);
 };
