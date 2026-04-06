@@ -3,6 +3,7 @@ import authRoutes from '../src/routes/auth.routes.js';
 import userRoutes from '../src/routes/user.routes.js';
 import adminRoutes from '../src/routes/admin.routes.js';
 import productRoutes from '../src/routes/product.routes.js';
+import categoryRoutes from '../src/routes/category.routes.js';
 
 const app = express();
 
