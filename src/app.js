@@ -11,7 +11,7 @@ app.use(express.json());
 app.use(authRoutes);
 app.use(userRoutes);
 app.use('/admin', adminRoutes);
-app.use('/products', productRoutes);
-app.use('/categories', categoryRoutes);
+app.use(productRoutes);
+app.use(categoryRoutes);
 
 export default app;

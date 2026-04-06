@@ -20,6 +20,15 @@ export const findCategoryById = async (id) => {
     return { id: doc.id, ...doc.data() };
 };
 
+export const findCategoryByName = async (name) => {
+    const snapshot = await db.collection("categories")
+        .where("name", "==", name)
+        .where("isDeleted", "==", false)
+        .get();
+    if (snapshot.empty) return null;
+    return { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
+};
+
 export const updateCategory = async (id, updateData) => {
     await db.collection("categories").doc(id).update({
         ...updateData,

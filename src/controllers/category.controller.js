@@ -1,9 +1,20 @@
-import { createCategory, findCategoryById, updateCategory, deleteCategory, getAllCategories } from "../models/category.model.js";
+import { createCategory, findCategoryById, findCategoryByName, updateCategory, deleteCategory, getAllCategories } from "../models/category.model.js";
+import { createCategorySchema } from "../validation/category.validation.js";
 import { sendSuccess, sendError } from "../utils/response.js";
 
-export const addCategory = async (req, res) => {
-    const categoryId = await createCategory(req.body);
-    return sendSuccess(res, { id: categoryId }, 201);
+export const addCategory = async (req, res, next) => {
+    try {
+        const { error } = createCategorySchema.validate(req.body);
+        if (error) return sendError(res, error.details[0].message, 400);
+
+        const existing = await findCategoryByName(req.body.name);
+        if (existing) return sendError(res, "Category already exists", 400);
+
+        const categoryId = await createCategory(req.body);
+        return sendSuccess(res, { id: categoryId }, 201);
+    } catch (err) {
+        next(err);
+    }
 };
 
 export const getCategories = async (req, res) => {
