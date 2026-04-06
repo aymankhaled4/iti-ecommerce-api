@@ -8,4 +8,5 @@ const orderSchema = Joi.object({
 export const checkoutSchema = Joi.object({
   orders: Joi.array().items(orderSchema).min(1).required(),
   paymentMethod: Joi.string().valid("card").required(),
+  orderId: Joi.string().trim().required(),
 });

@@ -6,8 +6,8 @@ import orderRoutes from './routes/order.routes.js';
 import productRoutes from '../src/routes/product.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
 
-const app = express();
 
+const app = express();
 app.use(express.json());
 app.use(authRoutes);
 app.use(userRoutes);

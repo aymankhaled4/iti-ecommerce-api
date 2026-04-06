@@ -27,3 +27,21 @@ export const updateOrderStatus = async (id, status) => {
   await collection.doc(id).update({ status });
   return getOrderById(id);
 };
+
+export const updateOrder = async (id, data) => {
+  await collection.doc(id).update(data);
+  return getOrderById(id);
+};
+
+export const getOrderBySessionId = async (sessionId) => {
+  const snapshot = await collection
+    .where("stripeSessionId", "==", sessionId)
+    .get();
+
+  if (snapshot.empty) return null;
+
+  return {
+    id: snapshot.docs[0].id,
+    ...snapshot.docs[0].data(),
+  };
+};

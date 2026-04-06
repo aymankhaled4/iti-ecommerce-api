@@ -1,16 +1,13 @@
 import * as Order from "../models/order.model.js";
 import { findUserById } from "../models/user.model.js";
-import { ORDER_STATUS } from "../constants/constants.js";
+import { ORDER_STATUS ,PAYMENT_STATUS} from "../constants/constants.js";
 import { sendError, sendSuccess } from "../utils/response.js";
 import { sendEmail } from "../utils/email.js";
-
+import { createCheckoutSession } from "../services/payment.service.js";
 export const createOrder = async (req, res) => {
   try {
     const items = req.body.items;
-    const totalPrice = items.reduce(
-      (sum, item) => sum + item.amount * item.quantity,
-      0,
-    );
+    const totalPrice = items.reduce((sum, item) => sum + item.amount * item.quantity, 0);
 
     const orderData = {
       userId: req.user.id,
@@ -18,29 +15,34 @@ export const createOrder = async (req, res) => {
       items,
       totalPrice,
       status: ORDER_STATUS.PENDING,
+      paymentStatus: PAYMENT_STATUS.PENDING,
       createdAt: new Date(),
     };
 
     const order = await Order.createOrder(orderData);
 
-    try {
-      await sendEmail({
-        to: req.user.email,
-        subject: `Order #${order.id} Placed Successfully`,
-        html: `<p>Your order has been placed successfully with status <strong>${ORDER_STATUS.PENDING}</strong>.</p>
-             <p>Total Price: $${totalPrice}</p>`,
-      });
-    } catch (emailErr) {
-      console.error("Order confirmation email failed:", emailErr);
-    }
+    // create strip session
+    const session = await createCheckoutSession(items, "card", order.id);
 
-    return sendSuccess(res, order, 201);
+    // save seesion id in order
+    await Order.updateOrder(order.id, { stripeSessionId: session.id });
+
+    // confirm order with mail 
+    await sendEmail({
+      to: req.user.email,
+      subject: `Order #${order.id} Placed Successfully`,
+      html: `<p>Your order has been placed successfully ✅</p>
+             <p>Total: $${totalPrice}</p>
+             <p><a href="${session.url}">Pay Now</a></p>`,
+    });
+
+    res.status(201).json({ order, checkoutUrl: session.url });
+
   } catch (err) {
     console.error(err);
-    return sendError(res, "Failed to create order", 500);
+    res.status(500).json({ message: "Failed to create order", error: err.message });
   }
 };
-
 export const getOrder = async (req, res) => {
   try {
     const order = await Order.getOrderById(req.params.id);

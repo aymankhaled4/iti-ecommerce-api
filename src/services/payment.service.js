@@ -16,7 +16,7 @@ const getClientBaseUrl = () => {
   }
 };
 
-export const createCheckoutSession = async (orders, paymentMethod) => {
+export const createCheckoutSession = async (orders, paymentMethod, orderId) => {
   const clientBaseUrl = getClientBaseUrl();
 
   const paymentMethodsMap = {
@@ -25,6 +25,12 @@ export const createCheckoutSession = async (orders, paymentMethod) => {
 
   const session = await stripe.checkout.sessions.create({
     payment_method_types: paymentMethodsMap[paymentMethod] || ["card"],
+
+    // Stripe-native pointer to internal order id for easier webhook reconciliation.
+    client_reference_id: orderId ? String(orderId) : undefined,
+
+    // Keep a stable reference so webhook can always map the payment to an order.
+    metadata: orderId ? { orderId: String(orderId) } : undefined,
 
     line_items: orders.map((order) => ({
       price_data: {
@@ -50,6 +56,6 @@ export const retrieveCheckoutSession = async (sessionId) => {
   if (!sessionId) {
     throw new Error("Missing session_id query parameter");
   }
-  // return all data relative to payment 
+  // return all data relative to payment
   return stripe.checkout.sessions.retrieve(sessionId);
 };
