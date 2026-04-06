@@ -6,9 +6,11 @@ export const createProduct = async (productData) => {
         name: productData.name,
         description: productData.description,
         price: productData.price,
-        category: productData.category,
+        categoryId: productData.categoryId,
+        categoryName: productData.categoryName,
         images: productData.images || [],
         stock: productData.stock,
+        isAvailable: true,
         isDeleted: false,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
@@ -39,10 +41,10 @@ export const deleteProduct = async (id) => {
 };
 
 
-export const getAllProducts = async ({ name, category, minPrice, maxPrice, limit = 10 } = {}) => {
-    let query = db.collection("products").where("isDeleted", "==", false).limit(Number(limit));;
+export const getAllProducts = async ({ name, categoryId, minPrice, maxPrice, limit = 10 } = {}) => {
+    let query = db.collection("products").where("isDeleted", "==", false).where("isAvailable", "==", true).limit(Number(limit));;
 
-    if (category) query = query.where("category", "==", category);
+    if (categoryId) query = query.where("categoryId", "==", categoryId);
 
     const snapshot = await query.get();
     let products = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));

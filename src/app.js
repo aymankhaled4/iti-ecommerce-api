@@ -5,6 +5,7 @@ import adminRoutes from '../src/routes/admin.routes.js';
 import orderRoutes from './routes/order.routes.js';
 import productRoutes from '../src/routes/product.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
+import categoryRoutes from '../src/routes/category.routes.js';
 
 
 const app = express();
@@ -15,4 +16,6 @@ app.use("/api/orders",orderRoutes);
 app.use('/admin', adminRoutes);
 app.use(productRoutes);
 app.use(paymentRoutes);
+app.use(categoryRoutes);
+
 export default app;
