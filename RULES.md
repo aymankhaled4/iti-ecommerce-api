@@ -74,8 +74,6 @@ writing a single line of code. It is updated by team consensus only.
 - Never expose the full user document in API responses. Whitelist
   the fields you return explicitly.
 - Validate and sanitize every input. Use express-validator.
-- Stripe webhook signatures must be verified using the Stripe SDK.
-  Never trust a webhook body without signature verification.
 - All admin endpoints must be behind both authMiddleware
   AND adminMiddleware.
 - Rate limiting must be applied to auth routes

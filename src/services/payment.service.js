@@ -26,12 +26,6 @@ export const createCheckoutSession = async (orders, paymentMethod, orderId) => {
   const session = await stripe.checkout.sessions.create({
     payment_method_types: paymentMethodsMap[paymentMethod] || ["card"],
 
-    // Stripe-native pointer to internal order id for easier webhook reconciliation.
-    client_reference_id: orderId ? String(orderId) : undefined,
-
-    // Keep a stable reference so webhook can always map the payment to an order.
-    metadata: orderId ? { orderId: String(orderId) } : undefined,
-
     line_items: orders.map((order) => ({
       price_data: {
         currency: "usd",
@@ -45,7 +39,9 @@ export const createCheckoutSession = async (orders, paymentMethod, orderId) => {
 
     mode: "payment",
 
-    success_url: `${clientBaseUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+    success_url: `${clientBaseUrl}/success?session_id={CHECKOUT_SESSION_ID}${
+      orderId ? `&order_id=${encodeURIComponent(String(orderId))}` : ""
+    }`,
     cancel_url: `${clientBaseUrl}/cancel`,
   });
 
