@@ -11,7 +11,11 @@ export const checkout = async (req, res) => {
     const { orders, paymentMethod, orderId } = req.body;
 
     if (!orderId) {
-      return sendError(res, "orderId is required to create a checkout session", 400);
+      return sendError(
+        res,
+        "orderId is required to create a checkout session",
+        400,
+      );
     }
 
     const existingOrder = await Order.getOrderById(orderId);
