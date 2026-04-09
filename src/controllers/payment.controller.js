@@ -8,7 +8,7 @@ import { sendError, sendSuccess } from "../utils/response.js";
 
 export const checkout = async (req, res) => {
   try {
-    const { orders, paymentMethod, orderId } = req.body;
+    const { paymentMethod, orderId } = req.body;
 
     if (!orderId) {
       return sendError(
@@ -23,7 +23,33 @@ export const checkout = async (req, res) => {
       return sendError(res, "Order not found", 404);
     }
 
-    const session = await createCheckoutSession(orders, paymentMethod, orderId);
+    if (existingOrder.status !== ORDER_STATUS.CONFIRMED) {
+      return sendError(
+        res,
+        "Order is not confirmed yet. Wait for admin confirmation.",
+        400,
+      );
+    }
+
+    if (existingOrder.paymentStatus === PAYMENT_STATUS.PAID) {
+      return sendError(res, "Order is already paid", 400);
+    }
+
+    const checkoutItems = (existingOrder.items || []).map((item) => ({
+      productName: item.productName || item.name,
+      amount: item.price ?? item.amount,
+      quantity: item.quantity || 1,
+    }));
+
+    if (checkoutItems.length === 0) {
+      return sendError(res, "Order has no items", 400);
+    }
+
+    const session = await createCheckoutSession(
+      checkoutItems,
+      paymentMethod || existingOrder.paymentMethod || "card",
+      orderId,
+    );
 
     return sendSuccess(res, { url: session.url, sessionId: session.id });
   } catch (err) {
@@ -41,7 +67,7 @@ export const success = async (req, res) => {
     if (orderId && session?.payment_status === PAYMENT_STATUS.PAID) {
       await Order.updateOrder(orderId, {
         paymentStatus: PAYMENT_STATUS.PAID,
-        status: ORDER_STATUS.CONFIRMED,
+        status: ORDER_STATUS.PROCESSING,
       });
     }
 

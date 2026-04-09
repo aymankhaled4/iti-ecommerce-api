@@ -24,17 +24,15 @@ export const createOrder = async (req, res) => {
 
     const order = await Order.createOrder(orderData);
 
-    const session = await createCheckoutSession(items, "card", order.id);
-
     await sendEmail({
       to: req.user.email,
       subject: `Order #${order.id} Placed Successfully`,
       html: `<p>Your order has been placed successfully ✅</p>
              <p>Total: $${totalPrice}</p>
-             <p><a href="${session.url}">Pay Now</a></p>`,
+             <p>Your order is pending admin confirmation. You will receive a payment link once confirmed.</p>`,
     });
 
-    return sendSuccess(res, { order, checkoutUrl: session.url }, 201);
+    return sendSuccess(res, { order }, 201);
   } catch (err) {
     console.error(err);
     return sendError(res, `Failed to create order: ${err.message}`, 500);
@@ -85,11 +83,38 @@ export const updateOrderStatus = async (req, res) => {
       : await findUserById(existingOrder.userId);
 
     try {
-      await sendEmail({
-        to: user?.email || req.user.email,
-        subject: `Order #${order.id} Status Updated`,
-        html: `<p>Your order status has been updated to <strong>${status}</strong>.</p>`,
-      });
+      // When admin confirms order, send payment link to user.
+      if (
+        status === ORDER_STATUS.CONFIRMED &&
+        existingOrder.paymentStatus === PAYMENT_STATUS.PENDING
+      ) {
+        const checkoutItems = (existingOrder.items || []).map((item) => ({
+          productName: item.productName || item.name,
+          amount: item.price ?? item.amount,
+          quantity: item.quantity || 1,
+        }));
+
+        const paymentMethod = existingOrder.paymentMethod || "card";
+        const session = await createCheckoutSession(
+          checkoutItems,
+          paymentMethod,
+          order.id,
+        );
+
+        await sendEmail({
+          to: user?.email || req.user.email,
+          subject: `Order #${order.id} Confirmed - Complete Payment`,
+          html: `<p>Your order has been confirmed by admin ✅</p>
+                 <p>Please complete your payment using the link below:</p>
+                 <p><a href="${session.url}">Complete Payment</a></p>`,
+        });
+      } else {
+        await sendEmail({
+          to: user?.email || req.user.email,
+          subject: `Order #${order.id} Status Updated`,
+          html: `<p>Your order status has been updated to <strong>${status}</strong>.</p>`,
+        });
+      }
     } catch (emailErr) {
       console.error("Order status email failed:", emailErr);
     }
