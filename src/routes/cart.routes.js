@@ -10,7 +10,11 @@ import resolveCartOwner from "../middlewares/cartOwner.middleware.js";
 const cartRoutes = express.Router();
 
 // Get user's cart
-cartRoutes.get("/", resolveCartOwner({ allowCreateGuest: true }), controller.getCart);
+cartRoutes.get(
+  "/",
+  resolveCartOwner({ allowCreateGuest: true }),
+  controller.getCart,
+);
 
 // Add item to cart
 cartRoutes.post(

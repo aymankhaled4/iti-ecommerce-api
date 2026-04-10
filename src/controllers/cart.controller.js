@@ -61,7 +61,12 @@ export const addToCart = async (req, res) => {
     }
 
     // Add to cart
-    const cart = await Cart.addToCartByOwner(owner, productId, product, quantity);
+    const cart = await Cart.addToCartByOwner(
+      owner,
+      productId,
+      product,
+      quantity,
+    );
 
     return sendSuccess(res, withOwnerMetadata(owner, cart), 201);
   } catch (err) {
@@ -105,7 +110,11 @@ export const updateQuantity = async (req, res) => {
     }
 
     // Update quantity
-    const updatedCart = await Cart.updateItemQuantityByOwner(owner, productId, quantity);
+    const updatedCart = await Cart.updateItemQuantityByOwner(
+      owner,
+      productId,
+      quantity,
+    );
 
     return sendSuccess(res, withOwnerMetadata(owner, updatedCart));
   } catch (err) {

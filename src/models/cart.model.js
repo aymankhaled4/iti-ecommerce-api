@@ -4,7 +4,8 @@ import { FieldValue } from "firebase-admin/firestore";
 const collection = db.collection("carts");
 
 const normalizeOwner = (owner = {}) => {
-  if (owner?.userId) return { field: "userId", value: owner.userId, type: "user" };
+  if (owner?.userId)
+    return { field: "userId", value: owner.userId, type: "user" };
   if (owner?.guestId) {
     return { field: "guestId", value: owner.guestId, type: "guest" };
   }
@@ -13,7 +14,10 @@ const normalizeOwner = (owner = {}) => {
 };
 
 const calculateTotalsFromItems = (items = []) => {
-  const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const total = items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0,
+  );
   const itemCount = items.length;
 
   return { total, itemCount };
@@ -40,22 +44,22 @@ const mergeItems = (baseItems = [], incomingItems = []) => {
         ? incoming.stock
         : existing.quantity + incoming.quantity;
 
-    existing.quantity = Math.min(existing.quantity + incoming.quantity, maxStock);
+    existing.quantity = Math.min(
+      existing.quantity + incoming.quantity,
+      maxStock,
+    );
   }
 
   return Array.from(itemMap.values());
 };
 
-
 export const createCart = async (userId) => {
   return createCartForOwner({ userId });
 };
 
-
 export const createGuestCart = async (guestId) => {
   return createCartForOwner({ guestId });
 };
-
 
 export const createCartForOwner = async (owner) => {
   const normalizedOwner = normalizeOwner(owner);
@@ -86,16 +90,13 @@ export const createCartForOwner = async (owner) => {
   return { id: docRef.id, ...cartData };
 };
 
-
 export const getCartByUserId = async (userId) => {
   return getCartByOwner({ userId });
 };
 
-
 export const getCartByGuestId = async (guestId) => {
   return getCartByOwner({ guestId });
 };
-
 
 export const getCartByOwner = async (owner) => {
   const normalizedOwner = normalizeOwner(owner);
@@ -113,7 +114,6 @@ export const getCartByOwner = async (owner) => {
   return { id: doc.id, ...doc.data() };
 };
 
-
 export const getCartById = async (cartId) => {
   const doc = await collection.doc(cartId).get();
 
@@ -122,13 +122,16 @@ export const getCartById = async (cartId) => {
   return { id: doc.id, ...doc.data() };
 };
 
-
 export const addToCart = async (userId, productId, productData, quantity) => {
   return addToCartByOwner({ userId }, productId, productData, quantity);
 };
 
-
-export const addToCartByOwner = async (owner, productId, productData, quantity) => {
+export const addToCartByOwner = async (
+  owner,
+  productId,
+  productData,
+  quantity,
+) => {
   let cart = await getCartByOwner(owner);
 
   if (!cart) {
@@ -177,11 +180,9 @@ export const addToCartByOwner = async (owner, productId, productData, quantity) 
   return getCartById(cart.id);
 };
 
-
 export const removeFromCart = async (userId, productId) => {
   return removeFromCartByOwner({ userId }, productId);
 };
-
 
 export const removeFromCartByOwner = async (owner, productId) => {
   const cart = await getCartByOwner(owner);
@@ -208,13 +209,15 @@ export const removeFromCartByOwner = async (owner, productId) => {
   return getCartById(cart.id);
 };
 
-
 export const updateItemQuantity = async (userId, productId, newQuantity) => {
   return updateItemQuantityByOwner({ userId }, productId, newQuantity);
 };
 
-
-export const updateItemQuantityByOwner = async (owner, productId, newQuantity) => {
+export const updateItemQuantityByOwner = async (
+  owner,
+  productId,
+  newQuantity,
+) => {
   const cart = await getCartByOwner(owner);
 
   if (!cart) return null;
@@ -253,7 +256,6 @@ export const clearCart = async (userId) => {
   return clearCartByOwner({ userId });
 };
 
-
 export const clearCartByOwner = async (owner) => {
   const cart = await getCartByOwner(owner);
 
@@ -277,7 +279,6 @@ export const calculateCartTotals = async (userId) => {
   return calculateCartTotalsByOwner({ userId });
 };
 
-
 export const calculateCartTotalsByOwner = async (owner) => {
   const cart = await getCartByOwner(owner);
 
@@ -294,7 +295,6 @@ export const calculateCartTotalsByOwner = async (owner) => {
   return getCartById(cart.id);
 };
 
-
 export const mergeGuestCartIntoUserCart = async (guestId, userId) => {
   if (!guestId || !userId) return null;
 
@@ -308,7 +308,10 @@ export const mergeGuestCartIntoUserCart = async (guestId, userId) => {
   }
 
   const ensuredUserCart = userCart || (await createCart(userId));
-  const mergedItems = mergeItems(ensuredUserCart.items || [], guestCart.items || []);
+  const mergedItems = mergeItems(
+    ensuredUserCart.items || [],
+    guestCart.items || [],
+  );
   const { total, itemCount } = calculateTotalsFromItems(mergedItems);
 
   await collection.doc(ensuredUserCart.id).update({
