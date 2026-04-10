@@ -173,3 +173,39 @@ export const updateOrderStatus = async (req, res) => {
     return sendError(res, "Failed to update order", 500);
   }
 };
+
+export const updatePaymentStatus = async (req, res) => {
+  try {
+    const { paymentStatus } = req.body;
+
+    const existingOrder = await Order.getOrderById(req.params.id);
+    if (!existingOrder) return sendError(res, "Order not found", 404);
+
+    const order = await Order.updateOrderPaymentStatus(
+      req.params.id,
+      paymentStatus,
+    );
+
+    const user = existingOrder.userEmail
+      ? { email: existingOrder.userEmail }
+      : await findUserById(existingOrder.userId);
+
+    try {
+      await sendEmail({
+        to: user?.email || req.user.email,
+        subject: `Order #${order.id} Payment Status Updated`,
+        html: `<p>Your order payment status has been updated to <strong>${paymentStatus}</strong>.</p>`,
+      });
+    } catch (emailErr) {
+      console.error("Payment status email failed:", emailErr);
+    }
+
+    return sendSuccess(res, {
+      message: `Payment status updated to ${paymentStatus}`,
+      order,
+    });
+  } catch (err) {
+    console.error(err);
+    return sendError(res, "Failed to update payment status", 500);
+  }
+};

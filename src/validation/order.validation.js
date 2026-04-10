@@ -1,5 +1,5 @@
 import Joi from "joi";
-import { ORDER_STATUS } from "../constants/constants.js";
+import { ORDER_STATUS, PAYMENT_STATUS } from "../constants/constants.js";
 
 export const createOrderSchema = Joi.object({
   items: Joi.array()
@@ -16,5 +16,11 @@ export const createOrderSchema = Joi.object({
 export const updateOrderStatusSchema = Joi.object({
   status: Joi.string()
     .valid(...Object.values(ORDER_STATUS))
+    .required(),
+});
+
+export const updatePaymentStatusSchema = Joi.object({
+  paymentStatus: Joi.string()
+    .valid(...Object.values(PAYMENT_STATUS))
     .required(),
 });
