@@ -37,25 +37,21 @@ export const getCart = async (req, res) => {
   }
 };
 
-//  Add item to cart
 
 export const addToCart = async (req, res) => {
   try {
     const owner = req.cartOwner;
     const { productId, quantity } = req.body;
 
-    // Validate product exists
     const product = await Product.findProductById(productId);
     if (!product) {
       return sendError(res, "Product not found", 404);
     }
 
-    // Validate product is not deleted
     if (product.isDeleted) {
       return sendError(res, "Product is not available", 400);
     }
 
-    // Validate stock availability
     if (quantity > product.stock) {
       return sendError(
         res,
@@ -64,7 +60,6 @@ export const addToCart = async (req, res) => {
       );
     }
 
-    // Add to cart
     const cart = await Cart.addToCartByOwner(
       owner,
       productId,
@@ -127,7 +122,6 @@ export const updateQuantity = async (req, res) => {
   }
 };
 
-// remove item from cart
 export const removeFromCart = async (req, res) => {
   try {
     const owner = req.cartOwner;
@@ -139,13 +133,11 @@ export const removeFromCart = async (req, res) => {
       return sendError(res, "Cart not found", 404);
     }
 
-    // Check if item exists in cart
     const itemExists = cart.items.some((item) => item.productId === productId);
     if (!itemExists) {
       return sendError(res, "Item not in cart", 404);
     }
 
-    // Remove from cart
     const updatedCart = await Cart.removeFromCartByOwner(owner, productId);
 
     return sendSuccess(res, withOwnerMetadata(owner, updatedCart));
