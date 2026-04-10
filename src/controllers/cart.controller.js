@@ -44,30 +44,29 @@ export const addToCart = async (req, res) => {
     const { productId, quantity } = req.body;
 
     const product = await Product.findProductById(productId);
-    if (!product) {
-      return sendError(res, "Product not found", 404);
-    }
+    if (!product) return sendError(res, "Product not found", 404);
+    if (product.isDeleted) return sendError(res, "Product is not available", 400);
 
-    if (product.isDeleted) {
-      return sendError(res, "Product is not available", 400);
-    }
+    const cart = await Cart.getCartByOwner(owner);
+    const existingItem = cart?.items.find((item) => item.productId === productId);
+    const currentQuantity = existingItem ? existingItem.quantity : 0;
 
-    if (quantity > product.stock) {
+    if (currentQuantity + quantity > product.stock) {
       return sendError(
         res,
-        `Insufficient stock. Available: ${product.stock}`,
+        `Insufficient stock. Available: ${product.stock - currentQuantity}`,
         400,
       );
     }
 
-    const cart = await Cart.addToCartByOwner(
+    const updatedCart = await Cart.addToCartByOwner(
       owner,
       productId,
       product,
       quantity,
     );
 
-    return sendSuccess(res, withOwnerMetadata(owner, cart), 201);
+    return sendSuccess(res, withOwnerMetadata(owner, updatedCart), 201);
   } catch (err) {
     console.error(err);
     return sendError(res, `Failed to add item to cart: ${err.message}`, 500);
