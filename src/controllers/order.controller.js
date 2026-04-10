@@ -1,19 +1,27 @@
 import * as Order from "../models/order.model.js";
 import { findUserById } from "../models/user.model.js";
-import { ORDER_STATUS ,PAYMENT_STATUS} from "../constants/constants.js";
+import {
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  PAYMENT_METHOD,
+} from "../constants/constants.js";
 import { sendError, sendSuccess } from "../utils/response.js";
 import { sendEmail } from "../utils/email.js";
 import { createCheckoutSession } from "../services/payment.service.js";
 export const createOrder = async (req, res) => {
   try {
-    const items = req.body.items;
-    const totalPrice = items.reduce((sum, item) => sum + item.amount * item.quantity, 0);
+    const { items, paymentMethod } = req.body;
+    const totalPrice = items.reduce(
+      (sum, item) => sum + item.amount * item.quantity,
+      0,
+    );
 
     const orderData = {
       userId: req.user.id,
       userEmail: req.user.email,
       items,
       totalPrice,
+      paymentMethod: paymentMethod || "stripe",
       status: ORDER_STATUS.PENDING,
       paymentStatus: PAYMENT_STATUS.PENDING,
       createdAt: new Date(),
@@ -21,26 +29,25 @@ export const createOrder = async (req, res) => {
 
     const order = await Order.createOrder(orderData);
 
-    // create strip session
-    const session = await createCheckoutSession(items, "card", order.id);
+    const payMethod = paymentMethod || "stripe";
+    let emailMessage = `<p>Your order is pending admin confirmation. You will receive a payment link once confirmed.</p>`;
 
-    // save seesion id in order
-    await Order.updateOrder(order.id, { stripeSessionId: session.id });
+    if (payMethod === PAYMENT_METHOD.CACHE) {
+      emailMessage = `<p>Your order is pending admin confirmation and payment approval.</p>`;
+    }
 
-    // confirm order with mail 
     await sendEmail({
       to: req.user.email,
       subject: `Order #${order.id} Placed Successfully`,
       html: `<p>Your order has been placed successfully ✅</p>
              <p>Total: $${totalPrice}</p>
-             <p><a href="${session.url}">Pay Now</a></p>`,
+             ${emailMessage}`,
     });
 
-    res.status(201).json({ order, checkoutUrl: session.url });
-
+    return sendSuccess(res, { order }, 201);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Failed to create order", error: err.message });
+    return sendError(res, `Failed to create order: ${err.message}`, 500);
   }
 };
 export const getOrder = async (req, res) => {
@@ -81,6 +88,42 @@ export const updateOrderStatus = async (req, res) => {
     const existingOrder = await Order.getOrderById(req.params.id);
     if (!existingOrder) return sendError(res, "Order not found", 404);
 
+    const paymentMethod = existingOrder.paymentMethod || "stripe";
+
+    // Handle cache payment method when admin confirms
+    if (
+      status === ORDER_STATUS.CONFIRMED &&
+      paymentMethod === PAYMENT_METHOD.CACHE &&
+      existingOrder.paymentStatus === PAYMENT_STATUS.PENDING
+    ) {
+      // Auto-approve cache payment when admin confirms
+      const order = await Order.updateOrder(req.params.id, {
+        status: ORDER_STATUS.PROCESSING,
+        paymentStatus: PAYMENT_STATUS.PAID,
+      });
+
+      const user = existingOrder.userEmail
+        ? { email: existingOrder.userEmail }
+        : await findUserById(existingOrder.userId);
+
+      try {
+        await sendEmail({
+          to: user?.email || req.user.email,
+          subject: `Order #${order.id} Confirmed - Payment Approved`,
+          html: `<p>Your order has been confirmed and payment approved by admin ✅</p>
+                 <p>Your order is now being processed.</p>
+                 <p>You will receive shipping details soon.</p>`,
+        });
+      } catch (emailErr) {
+        console.error("Order confirmation email failed:", emailErr);
+      }
+
+      return sendSuccess(res, {
+        message: `Order confirmed with cache payment auto-approved`,
+        order,
+      });
+    }
+
     const order = await Order.updateOrderStatus(req.params.id, status);
 
     const user = existingOrder.userEmail
@@ -88,11 +131,38 @@ export const updateOrderStatus = async (req, res) => {
       : await findUserById(existingOrder.userId);
 
     try {
-      await sendEmail({
-        to: user?.email || req.user.email,
-        subject: `Order #${order.id} Status Updated`,
-        html: `<p>Your order status has been updated to <strong>${status}</strong>.</p>`,
-      });
+      // When admin confirms order, send payment link to user (for non-cache payments)
+      if (
+        status === ORDER_STATUS.CONFIRMED &&
+        existingOrder.paymentStatus === PAYMENT_STATUS.PENDING &&
+        paymentMethod !== PAYMENT_METHOD.CACHE
+      ) {
+        const checkoutItems = (existingOrder.items || []).map((item) => ({
+          productName: item.productName || item.name,
+          amount: item.price ?? item.amount,
+          quantity: item.quantity || 1,
+        }));
+
+        const session = await createCheckoutSession(
+          checkoutItems,
+          paymentMethod,
+          order.id,
+        );
+
+        await sendEmail({
+          to: user?.email || req.user.email,
+          subject: `Order #${order.id} Confirmed - Complete Payment`,
+          html: `<p>Your order has been confirmed by admin ✅</p>
+                 <p>Please complete your payment using the link below:</p>
+                 <p><a href="${session.url}">Complete Payment</a></p>`,
+        });
+      } else {
+        await sendEmail({
+          to: user?.email || req.user.email,
+          subject: `Order #${order.id} Status Updated`,
+          html: `<p>Your order status has been updated to <strong>${status}</strong>.</p>`,
+        });
+      }
     } catch (emailErr) {
       console.error("Order status email failed:", emailErr);
     }

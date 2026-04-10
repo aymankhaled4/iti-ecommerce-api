@@ -23,5 +23,13 @@
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aymankhaled4/iti-ecommerce-api.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aymankhaled4/iti-ecommerce-api/issues"
+  },
+  "homepage": "https://github.com/aymankhaled4/iti-ecommerce-api#readme"
 }

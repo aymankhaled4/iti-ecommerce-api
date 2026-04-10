@@ -3,70 +3,91 @@ import {
   retrieveCheckoutSession,
 } from "../services/payment.service.js";
 import * as Order from "../models/order.model.js";
-import { ORDER_STATUS, PAYMENT_STATUS } from "../constants/constants.js";
+import {
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  PAYMENT_METHOD,
+} from "../constants/constants.js";
+import { sendError, sendSuccess } from "../utils/response.js";
 
 export const checkout = async (req, res) => {
   try {
-    const { orders, paymentMethod, orderId } = req.body;
+    const { orderId } = req.body;
 
     if (!orderId) {
-      return res.status(400).json({
-        message: "orderId is required to create a checkout session",
-      });
+      return sendError(
+        res,
+        "orderId is required to create a checkout session",
+        400,
+      );
     }
 
     const existingOrder = await Order.getOrderById(orderId);
     if (!existingOrder) {
-      return res.status(404).json({ message: "Order not found" });
+      return sendError(res, "Order not found", 404);
     }
 
-    const session = await createCheckoutSession(orders, paymentMethod, orderId);
+    if (existingOrder.status !== ORDER_STATUS.CONFIRMED) {
+      return sendError(
+        res,
+        "Order is not confirmed yet. Wait for admin confirmation.",
+        400,
+      );
+    }
 
-    await Order.updateOrder(orderId, { stripeSessionId: session.id });
+    if (existingOrder.paymentStatus === PAYMENT_STATUS.PAID) {
+      return sendError(res, "Order is already paid", 400);
+    }
 
-    res.status(200).json({ url: session.url, sessionId: session.id });
+    const paymentMethod = existingOrder.paymentMethod || "card";
+
+    // Handle cache payment method - no Stripe session needed
+    if (paymentMethod === PAYMENT_METHOD.CACHE) {
+      return sendSuccess(res, {
+        message: "Order is waiting for admin approval to process payment",
+        paymentMethod: PAYMENT_METHOD.CACHE,
+        orderId: orderId,
+        status: existingOrder.status,
+      });
+    }
+
+    const checkoutItems = (existingOrder.items || []).map((item) => ({
+      productName: item.productName || item.name,
+      amount: item.price ?? item.amount,
+      quantity: item.quantity || 1,
+    }));
+
+    if (checkoutItems.length === 0) {
+      return sendError(res, "Order has no items", 400);
+    }
+
+    const session = await createCheckoutSession(
+      checkoutItems,
+      paymentMethod,
+      orderId,
+    );
+
+    return sendSuccess(res, { url: session.url, sessionId: session.id });
   } catch (err) {
     console.error(err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: err.message });
+    return sendError(res, `Internal server error: ${err.message}`, 500);
   }
 };
 
 export const success = async (req, res) => {
   try {
     const sessionId = req.query.session_id;
+    const orderId = req.query.order_id;
     const session = await retrieveCheckoutSession(sessionId);
 
-    // Fallback reconciliation: if webhook is delayed/missed, update order here.
-    if (session?.payment_status === PAYMENT_STATUS.PAID) {
-      const metadataOrderId = session.metadata?.orderId;
-      const referenceOrderId = session.client_reference_id;
-
-      let order = null;
-
-      if (metadataOrderId) {
-        order = await Order.getOrderById(metadataOrderId);
-      }
-
-      if (!order && referenceOrderId) {
-        order = await Order.getOrderById(referenceOrderId);
-      }
-
-      if (!order) {
-        order = await Order.getOrderBySessionId(session.id);
-      }
-
-      if (order) {
-        await Order.updateOrder(order.id, {
-          paymentStatus: PAYMENT_STATUS.PAID,
-          status: ORDER_STATUS.CONFIRMED,
-          stripeSessionId: session.id,
-        });
-      }
+    if (orderId && session?.payment_status === PAYMENT_STATUS.PAID) {
+      await Order.updateOrder(orderId, {
+        paymentStatus: PAYMENT_STATUS.PAID,
+        status: ORDER_STATUS.PROCESSING,
+      });
     }
 
-    res.status(200).json({
+    return sendSuccess(res, {
       message: "Payment success",
       status: session.status,
       payment_status: session.payment_status,
@@ -75,15 +96,10 @@ export const success = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res
-      .status(500)
-      .json({ message: "Internal server error", error: err.message });
+    return sendError(res, `Internal server error: ${err.message}`, 500);
   }
 };
 
 export const cancel = async (_req, res) => {
-  res.status(200).json({
-    success: false,
-    message: "Payment was cancelled",
-  });
+  return sendError(res, "Payment was cancelled", 200);
 };
