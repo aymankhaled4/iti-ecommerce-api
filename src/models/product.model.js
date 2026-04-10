@@ -61,5 +61,7 @@ export const getAllProducts = async ({ name, categoryId, minPrice, maxPrice, lim
         products = products.filter(p => p.price <= Number(maxPrice));
     }
 
+
+    
     return products;
 };
