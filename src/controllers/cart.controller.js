@@ -37,7 +37,6 @@ export const getCart = async (req, res) => {
   }
 };
 
-
 export const addToCart = async (req, res) => {
   try {
     const owner = req.cartOwner;
@@ -45,10 +44,13 @@ export const addToCart = async (req, res) => {
 
     const product = await Product.findProductById(productId);
     if (!product) return sendError(res, "Product not found", 404);
-    if (product.isDeleted) return sendError(res, "Product is not available", 400);
+    if (product.isDeleted)
+      return sendError(res, "Product is not available", 400);
 
     const cart = await Cart.getCartByOwner(owner);
-    const existingItem = cart?.items.find((item) => item.productId === productId);
+    const existingItem = cart?.items.find(
+      (item) => item.productId === productId,
+    );
     const currentQuantity = existingItem ? existingItem.quantity : 0;
 
     if (currentQuantity + quantity > product.stock) {
