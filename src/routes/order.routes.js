@@ -3,6 +3,7 @@ import * as controller from "../controllers/order.controller.js";
 import validate from "../middlewares/validate.middleware.js";
 import {
   createOrderSchema,
+  updatePaymentStatusSchema,
   updateOrderStatusSchema,
 } from "../validation/order.validation.js";
 import authMiddleware from "../middlewares/auth.middleware.js";
@@ -30,5 +31,12 @@ orderRoutes.patch(
   adminMiddleware,
   validate(updateOrderStatusSchema),
   controller.updateOrderStatus,
+);
+orderRoutes.patch(
+  "/:id/payment-status",
+  authMiddleware,
+  adminMiddleware,
+  validate(updatePaymentStatusSchema),
+  controller.updatePaymentStatus,
 );
 export default orderRoutes;

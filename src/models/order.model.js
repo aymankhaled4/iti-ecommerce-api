@@ -28,6 +28,11 @@ export const updateOrderStatus = async (id, status) => {
   return getOrderById(id);
 };
 
+export const updateOrderPaymentStatus = async (id, paymentStatus) => {
+  await collection.doc(id).update({ paymentStatus });
+  return getOrderById(id);
+};
+
 export const updateOrder = async (id, data) => {
   await collection.doc(id).update(data);
   return getOrderById(id);
