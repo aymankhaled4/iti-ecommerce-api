@@ -24,6 +24,7 @@ export const PAYMENT_METHOD = {
     PAYPAL: "paypal",
     COD: "cod",
     WALLET: "wallet",
+    CACHE: "cache",
 };
 
 export const NOTIFICATION_TYPES = {

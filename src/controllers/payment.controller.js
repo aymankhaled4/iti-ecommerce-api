@@ -3,12 +3,12 @@ import {
   retrieveCheckoutSession,
 } from "../services/payment.service.js";
 import * as Order from "../models/order.model.js";
-import { ORDER_STATUS, PAYMENT_STATUS } from "../constants/constants.js";
+import { ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD } from "../constants/constants.js";
 import { sendError, sendSuccess } from "../utils/response.js";
 
 export const checkout = async (req, res) => {
   try {
-    const { paymentMethod, orderId } = req.body;
+    const { orderId } = req.body;
 
     if (!orderId) {
       return sendError(
@@ -35,6 +35,18 @@ export const checkout = async (req, res) => {
       return sendError(res, "Order is already paid", 400);
     }
 
+    const paymentMethod = existingOrder.paymentMethod || "card";
+
+    // Handle cache payment method - no Stripe session needed
+    if (paymentMethod === PAYMENT_METHOD.CACHE) {
+      return sendSuccess(res, {
+        message: "Order is waiting for admin approval to process payment",
+        paymentMethod: PAYMENT_METHOD.CACHE,
+        orderId: orderId,
+        status: existingOrder.status,
+      });
+    }
+
     const checkoutItems = (existingOrder.items || []).map((item) => ({
       productName: item.productName || item.name,
       amount: item.price ?? item.amount,
@@ -47,7 +59,7 @@ export const checkout = async (req, res) => {
 
     const session = await createCheckoutSession(
       checkoutItems,
-      paymentMethod || existingOrder.paymentMethod || "card",
+      paymentMethod,
       orderId,
     );
 
