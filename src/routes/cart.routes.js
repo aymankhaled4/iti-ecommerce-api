@@ -5,17 +5,17 @@ import {
   addToCartSchema,
   updateCartQuantitySchema,
 } from "../validation/cart.validation.js";
-import authMiddleware from "../middlewares/auth.middleware.js";
+import resolveCartOwner from "../middlewares/cartOwner.middleware.js";
 
 const cartRoutes = express.Router();
 
 // Get user's cart
-cartRoutes.get("/", authMiddleware, controller.getCart);
+cartRoutes.get("/", resolveCartOwner({ allowCreateGuest: true }), controller.getCart);
 
 // Add item to cart
 cartRoutes.post(
   "/",
-  authMiddleware,
+  resolveCartOwner({ allowCreateGuest: true }),
   validate(addToCartSchema),
   controller.addToCart,
 );
@@ -23,18 +23,18 @@ cartRoutes.post(
 // Update item quantity in cart
 cartRoutes.put(
   "/:productId",
-  authMiddleware,
+  resolveCartOwner(),
   validate(updateCartQuantitySchema),
   controller.updateQuantity,
 );
 
 // Remove item from cart
-cartRoutes.delete("/:productId", authMiddleware, controller.removeFromCart);
+cartRoutes.delete("/:productId", resolveCartOwner(), controller.removeFromCart);
 
 // Clear entire cart
-cartRoutes.delete("/", authMiddleware, controller.clearCart);
+cartRoutes.delete("/", resolveCartOwner(), controller.clearCart);
 
 // Checkout - convert cart to order
-cartRoutes.post("/checkout", authMiddleware, controller.proceedToCheckout);
+cartRoutes.post("/checkout", resolveCartOwner(), controller.proceedToCheckout);
 
 export default cartRoutes;

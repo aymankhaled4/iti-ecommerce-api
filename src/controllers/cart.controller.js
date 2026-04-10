@@ -6,15 +6,27 @@ import { ORDER_STATUS, PAYMENT_STATUS } from "../constants/constants.js";
 import { sendError, sendSuccess } from "../utils/response.js";
 import { sendEmail } from "../utils/email.js";
 
+const withOwnerMetadata = (owner, payload) => {
+  if (owner?.type === "guest") {
+    return {
+      ...payload,
+      guestCartId: owner.guestId,
+    };
+  }
+
+  return payload;
+};
+
 export const getCart = async (req, res) => {
   try {
-    let cart = await Cart.getCartByUserId(req.user.id);
+    const owner = req.cartOwner;
+    let cart = await Cart.getCartByOwner(owner);
 
     if (!cart) {
-      cart = await Cart.createCart(req.user.id);
+      cart = await Cart.createCartForOwner(owner);
     }
 
-    return sendSuccess(res, cart);
+    return sendSuccess(res, withOwnerMetadata(owner, cart));
   } catch (err) {
     console.error(err);
     return sendError(res, `Failed to fetch cart: ${err.message}`, 500);
@@ -25,6 +37,7 @@ export const getCart = async (req, res) => {
 
 export const addToCart = async (req, res) => {
   try {
+    const owner = req.cartOwner;
     const { productId, quantity } = req.body;
 
     // Validate product exists
@@ -48,14 +61,9 @@ export const addToCart = async (req, res) => {
     }
 
     // Add to cart
-    const cart = await Cart.addToCart(
-      req.user.id,
-      productId,
-      product,
-      quantity,
-    );
+    const cart = await Cart.addToCartByOwner(owner, productId, product, quantity);
 
-    return sendSuccess(res, cart, 201);
+    return sendSuccess(res, withOwnerMetadata(owner, cart), 201);
   } catch (err) {
     console.error(err);
     return sendError(res, `Failed to add item to cart: ${err.message}`, 500);
@@ -65,6 +73,7 @@ export const addToCart = async (req, res) => {
 // update quantity
 export const updateQuantity = async (req, res) => {
   try {
+    const owner = req.cartOwner;
     const { productId } = req.params;
     const { quantity } = req.body;
 
@@ -84,7 +93,7 @@ export const updateQuantity = async (req, res) => {
     }
 
     // Get current cart
-    const cart = await Cart.getCartByUserId(req.user.id);
+    const cart = await Cart.getCartByOwner(owner);
     if (!cart) {
       return sendError(res, "Cart not found", 404);
     }
@@ -96,13 +105,9 @@ export const updateQuantity = async (req, res) => {
     }
 
     // Update quantity
-    const updatedCart = await Cart.updateItemQuantity(
-      req.user.id,
-      productId,
-      quantity,
-    );
+    const updatedCart = await Cart.updateItemQuantityByOwner(owner, productId, quantity);
 
-    return sendSuccess(res, updatedCart);
+    return sendSuccess(res, withOwnerMetadata(owner, updatedCart));
   } catch (err) {
     console.error(err);
     return sendError(res, `Failed to update quantity: ${err.message}`, 500);
@@ -112,10 +117,11 @@ export const updateQuantity = async (req, res) => {
 // remove item from cart
 export const removeFromCart = async (req, res) => {
   try {
+    const owner = req.cartOwner;
     const { productId } = req.params;
 
     // Get current cart
-    const cart = await Cart.getCartByUserId(req.user.id);
+    const cart = await Cart.getCartByOwner(owner);
     if (!cart) {
       return sendError(res, "Cart not found", 404);
     }
@@ -127,9 +133,9 @@ export const removeFromCart = async (req, res) => {
     }
 
     // Remove from cart
-    const updatedCart = await Cart.removeFromCart(req.user.id, productId);
+    const updatedCart = await Cart.removeFromCartByOwner(owner, productId);
 
-    return sendSuccess(res, updatedCart);
+    return sendSuccess(res, withOwnerMetadata(owner, updatedCart));
   } catch (err) {
     console.error(err);
     return sendError(res, `Failed to remove item: ${err.message}`, 500);
@@ -139,14 +145,15 @@ export const removeFromCart = async (req, res) => {
 // clear cart
 export const clearCart = async (req, res) => {
   try {
-    const cart = await Cart.getCartByUserId(req.user.id);
+    const owner = req.cartOwner;
+    const cart = await Cart.getCartByOwner(owner);
     if (!cart) {
       return sendError(res, "Cart not found", 404);
     }
 
-    const clearedCart = await Cart.clearCart(req.user.id);
+    const clearedCart = await Cart.clearCartByOwner(owner);
 
-    return sendSuccess(res, clearedCart);
+    return sendSuccess(res, withOwnerMetadata(owner, clearedCart));
   } catch (err) {
     console.error(err);
     return sendError(res, `Failed to clear cart: ${err.message}`, 500);
@@ -157,10 +164,11 @@ export const clearCart = async (req, res) => {
 
 export const proceedToCheckout = async (req, res) => {
   try {
+    const owner = req.cartOwner;
     const { paymentMethod = "card" } = req.body;
 
     // Get cart
-    const cart = await Cart.getCartByUserId(req.user.id);
+    const cart = await Cart.getCartByOwner(owner);
     if (!cart || cart.items.length === 0) {
       return sendError(res, "Cart is empty", 400);
     }
@@ -177,16 +185,26 @@ export const proceedToCheckout = async (req, res) => {
       }
     }
 
-    // Get user details
-    const user = await User.findUserById(req.user.id);
-    if (!user) {
-      return sendError(res, "User not found", 404);
+    let user = null;
+    let userEmail = req.body.guestEmail;
+
+    if (owner.type === "user") {
+      user = await User.findUserById(owner.userId);
+      if (!user) {
+        return sendError(res, "User not found", 404);
+      }
+
+      userEmail = user.email;
+    } else if (!userEmail) {
+      return sendError(res, "guestEmail is required for guest checkout", 400);
     }
 
     // Create order from cart items
     const orderData = {
-      userId: req.user.id,
-      userEmail: user.email,
+      userId: owner.type === "user" ? owner.userId : null,
+      guestCartId: owner.type === "guest" ? owner.guestId : null,
+      userEmail,
+      isGuestOrder: owner.type === "guest",
       items: cart.items.map((item) => ({
         productId: item.productId,
         productName: item.productName,
@@ -204,7 +222,7 @@ export const proceedToCheckout = async (req, res) => {
 
     try {
       await sendEmail({
-        to: user.email,
+        to: userEmail,
         subject: `Order #${order.id} Placed Successfully`,
         html: `<p>Order #${order.id} Placed Successfully</p>
                <p>Your order is pending admin confirmation.</p>
@@ -215,13 +233,13 @@ export const proceedToCheckout = async (req, res) => {
     }
 
     // Clear cart after order creation
-    await Cart.clearCart(req.user.id);
+    await Cart.clearCartByOwner(owner);
 
     return sendSuccess(
       res,
-      {
+      withOwnerMetadata(owner, {
         order,
-      },
+      }),
       201,
     );
   } catch (err) {
