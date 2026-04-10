@@ -3,7 +3,11 @@ import {
   retrieveCheckoutSession,
 } from "../services/payment.service.js";
 import * as Order from "../models/order.model.js";
-import { ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD } from "../constants/constants.js";
+import {
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  PAYMENT_METHOD,
+} from "../constants/constants.js";
 import { sendError, sendSuccess } from "../utils/response.js";
 
 export const checkout = async (req, res) => {

@@ -2,7 +2,11 @@ import * as Cart from "../models/cart.model.js";
 import * as Product from "../models/product.model.js";
 import * as Order from "../models/order.model.js";
 import * as User from "../models/user.model.js";
-import { ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD } from "../constants/constants.js";
+import {
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  PAYMENT_METHOD,
+} from "../constants/constants.js";
 import { sendError, sendSuccess } from "../utils/response.js";
 import { sendEmail } from "../utils/email.js";
 
@@ -232,7 +236,7 @@ export const proceedToCheckout = async (req, res) => {
     try {
       let emailMessage = `<p>Your order is pending admin confirmation.</p>
                <p>We will send you a payment link once it is confirmed.</p>`;
-      
+
       if (paymentMethod === PAYMENT_METHOD.CACHE) {
         emailMessage = `<p>Your order is pending admin confirmation and payment approval.</p>`;
       }

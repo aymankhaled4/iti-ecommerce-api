@@ -1,6 +1,10 @@
 import * as Order from "../models/order.model.js";
 import { findUserById } from "../models/user.model.js";
-import { ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD } from "../constants/constants.js";
+import {
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  PAYMENT_METHOD,
+} from "../constants/constants.js";
 import { sendError, sendSuccess } from "../utils/response.js";
 import { sendEmail } from "../utils/email.js";
 import { createCheckoutSession } from "../services/payment.service.js";
@@ -27,7 +31,7 @@ export const createOrder = async (req, res) => {
 
     const payMethod = paymentMethod || "stripe";
     let emailMessage = `<p>Your order is pending admin confirmation. You will receive a payment link once confirmed.</p>`;
-    
+
     if (payMethod === PAYMENT_METHOD.CACHE) {
       emailMessage = `<p>Your order is pending admin confirmation and payment approval.</p>`;
     }
