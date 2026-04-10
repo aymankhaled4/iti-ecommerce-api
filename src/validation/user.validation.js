@@ -9,4 +9,6 @@ export const updateProfileSchema = Joi.object({
         country: Joi.string(),
         postalCode: Joi.string(),
     }),
+    currentPassword: Joi.string(),
+    newPassword: Joi.string().min(6),
 }).min(1);

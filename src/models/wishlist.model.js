@@ -4,7 +4,11 @@ import { FieldValue } from "firebase-admin/firestore";
 export const getWishlist = async (userId) => {
     const doc = await db.collection("wishlists").doc(userId).get();
     if (!doc.exists) return { items: [] };
-    return doc.data();
+    const data = doc.data();
+    return {
+        ...data,
+        updatedAt: data.updatedAt?.toDate().toISOString() || null,
+    };
 };
 
 export const addToWishlist = async (userId, product) => {
@@ -21,6 +25,7 @@ export const addToWishlist = async (userId, product) => {
         }),
         updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
+    return getWishlist(userId);
 };
 
 export const removeFromWishlist = async (userId, productId) => {
@@ -34,4 +39,5 @@ export const removeFromWishlist = async (userId, productId) => {
         items,
         updatedAt: FieldValue.serverTimestamp(),
     });
+    return getWishlist(userId);
 };

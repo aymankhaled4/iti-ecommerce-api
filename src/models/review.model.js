@@ -1,5 +1,6 @@
 import db from "../config/firebase.js";
 import { FieldValue } from "firebase-admin/firestore";
+import { formatDoc } from "../utils/format.js";
 
 const reviewsCollection = db.collection("reviews");
 
@@ -16,7 +17,8 @@ export const createReview = async ({ userId, productId, orderId, rating, comment
     };
 
     const docRef = await reviewsCollection.add(newReview);
-    return { id: docRef.id, ...newReview };
+    const doc = await docRef.get();
+    return formatDoc(doc);
 };
 
 export const getReviewsByProduct = async (productId) => {
@@ -24,7 +26,7 @@ export const getReviewsByProduct = async (productId) => {
         .where("productId", "==", productId)
         .get();
 
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return snapshot.docs.map(doc => formatDoc(doc));
 };
 
 export const findReviewByUserAndProduct = async (userId, productId) => {
@@ -34,13 +36,13 @@ export const findReviewByUserAndProduct = async (userId, productId) => {
         .get();
 
     if (snapshot.empty) return null;
-    return { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
+    return formatDoc(snapshot.docs[0]);
 };
 
 export const findReviewById = async (id) => {
     const doc = await reviewsCollection.doc(id).get();
     if (!doc.exists) return null;
-    return { id: doc.id, ...doc.data() };
+    return formatDoc(doc);
 };
 
 export const deleteReview = async (id) => {

@@ -16,8 +16,8 @@ export const addProduct = async (req, res, next) => {
         const product = await findProductById(req.params.productId);
         if (!product || product.isDeleted) return sendError(res, "Product not found", 404);
 
-        await addToWishlist(req.user.id, product);
-        return sendSuccess(res, null, 201);
+        const wishlist = await addToWishlist(req.user.id, product);
+        return sendSuccess(res, wishlist, 201);
     } catch (err) {
         next(err);
     }
@@ -28,8 +28,8 @@ export const removeProduct = async (req, res, next) => {
         const product = await findProductById(req.params.productId);
         if (!product) return sendError(res, "Product not found", 404);
 
-        await removeFromWishlist(req.user.id, req.params.productId);
-        return sendSuccess(res, null);
+        const wishlist = await removeFromWishlist(req.user.id, req.params.productId);
+        return sendSuccess(res, wishlist);
     } catch (err) {
         next(err);
     }

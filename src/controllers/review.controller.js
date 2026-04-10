@@ -1,5 +1,5 @@
 import { createReview, getReviewsByProduct, findReviewByUserAndProduct, findReviewById, deleteReview } from "../models/review.model.js";
-import { findProductById } from "../models/product.model.js";
+import { findProductById, updateProductRating } from "../models/product.model.js";
 import { getOrderById } from "../models/order.model.js";
 import { sendSuccess, sendError } from "../utils/response.js";
 import { ROLES } from "../constants/constants.js";
@@ -32,7 +32,7 @@ export const addReview = async (req, res, next) => {
             rating,
             comment,
         });
-
+        await updateProductRating(productId);
         return sendSuccess(res, review, 201);
     } catch (err) {
         next(err);
@@ -60,6 +60,7 @@ export const removeReview = async (req, res, next) => {
             return sendError(res, "Access denied", 403);
         }
         await deleteReview(req.params.id);
+        await updateProductRating(review.productId);
         return sendSuccess(res, null);
     } catch (err) {
         next(err);

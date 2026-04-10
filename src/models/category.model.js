@@ -1,5 +1,6 @@
 import db from "../config/firebase.js";
 import { FieldValue } from "firebase-admin/firestore";
+import { formatDoc } from "../utils/format.js";
 
 export const createCategory = async (data) => {
     const newCategory = {
@@ -11,13 +12,14 @@ export const createCategory = async (data) => {
     };
 
     const docRef = await db.collection("categories").add(newCategory);
-    return docRef.id;
+    const doc = await docRef.get();
+    return formatDoc(doc);
 };
 
 export const findCategoryById = async (id) => {
     const doc = await db.collection("categories").doc(id).get();
     if (!doc.exists) return null;
-    return { id: doc.id, ...doc.data() };
+    return formatDoc(doc);
 };
 
 export const findCategoryByName = async (name) => {
@@ -26,7 +28,7 @@ export const findCategoryByName = async (name) => {
         .where("isDeleted", "==", false)
         .get();
     if (snapshot.empty) return null;
-    return { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
+    return formatDoc(snapshot.docs[0]);
 };
 
 export const updateCategory = async (id, updateData) => {
@@ -34,6 +36,8 @@ export const updateCategory = async (id, updateData) => {
         ...updateData,
         updatedAt: FieldValue.serverTimestamp(),
     });
+    const doc = await db.collection("categories").doc(id).get();
+    return formatDoc(doc);
 };
 
 export const deleteCategory = async (id) => {
@@ -45,5 +49,5 @@ export const deleteCategory = async (id) => {
 
 export const getAllCategories = async () => {
     const snapshot = await db.collection("categories").where("isDeleted", "==", false).get();
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return snapshot.docs.map(doc => formatDoc(doc));
 };

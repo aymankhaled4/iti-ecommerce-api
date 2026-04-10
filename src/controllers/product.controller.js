@@ -58,8 +58,8 @@ export const editProduct = async (req, res, next) => {
             req.body.categoryName = category.name;
         }
 
-        await updateProduct(req.params.id, req.body);
-        return sendSuccess(res, null);
+        const updatedProduct = await updateProduct(req.params.id, req.body);
+        return sendSuccess(res, updatedProduct);
     } catch (err) {
         next(err);
     }

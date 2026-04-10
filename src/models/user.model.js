@@ -1,6 +1,7 @@
 import db from "../config/firebase.js";
 import { FieldValue } from "firebase-admin/firestore";
 import { ROLES } from "../constants/constants.js";
+import { formatDoc } from "../utils/format.js";
 
 export const createUser = async (userData) => {
     const newUser = {
@@ -28,7 +29,7 @@ export const findUserByEmail = async (email) => {
 
     if (snapshot.empty) return null;
 
-    return { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
+    return formatDoc(snapshot.docs[0]);
 };
 
 export const findUserByPhone = async (phone) => {
@@ -39,13 +40,13 @@ export const findUserByPhone = async (phone) => {
 
     if (snapshot.empty) return null;
 
-    return { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
+    return formatDoc(snapshot.docs[0]);
 };
 
 export const findUserById = async (id) => {
     const doc = await db.collection("users").doc(id).get();
     if (!doc.exists) return null;
-    return { id: doc.id, ...doc.data() };
+    return formatDoc(doc);
 };
 
 export const updateUser = async (id, updateData) => {
@@ -57,5 +58,5 @@ export const updateUser = async (id, updateData) => {
 
 export const getAllUsers = async () => {
     const snapshot = await db.collection("users").where("isDeleted", "==", false).get();
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return snapshot.docs.map(doc => formatDoc(doc));
 };
