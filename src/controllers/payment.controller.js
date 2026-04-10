@@ -9,6 +9,7 @@ import {
   PAYMENT_METHOD,
 } from "../constants/constants.js";
 import { sendError, sendSuccess } from "../utils/response.js";
+import { decrementStockForOrderItems } from "../models/product.model.js";
 
 export const checkout = async (req, res) => {
   try {
@@ -81,6 +82,17 @@ export const success = async (req, res) => {
     const session = await retrieveCheckoutSession(sessionId);
 
     if (orderId && session?.payment_status === PAYMENT_STATUS.PAID) {
+      const existingOrder = await Order.getOrderById(orderId);
+
+      if (!existingOrder) {
+        return sendError(res, "Order not found", 404);
+      }
+
+      // Avoid double stock deduction when success URL is called multiple times.
+      if (existingOrder.paymentStatus !== PAYMENT_STATUS.PAID) {
+        await decrementStockForOrderItems(existingOrder.items || []);
+      }
+
       await Order.updateOrder(orderId, {
         paymentStatus: PAYMENT_STATUS.PAID,
         status: ORDER_STATUS.PROCESSING,
