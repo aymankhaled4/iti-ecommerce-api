@@ -1,5 +1,6 @@
 import db from "../config/firebase.js";
 import { FieldValue } from "firebase-admin/firestore";
+import { formatDoc } from "../utils/format.js";
 
 const collection = db.collection("carts");
 
@@ -22,45 +23,6 @@ const calculateTotalsFromItems = (items = []) => {
 
   return { total, itemCount };
 };
-
-const mergeItems = (baseItems = [], incomingItems = []) => {
-  const itemMap = new Map();
-
-  for (const item of baseItems) {
-    itemMap.set(item.productId, { ...item });
-  }
-
-  for (const incoming of incomingItems) {
-    const existing = itemMap.get(incoming.productId);
-
-    if (!existing) {
-      itemMap.set(incoming.productId, { ...incoming });
-      continue;
-    }
-
-    const maxStock = Number.isFinite(existing.stock)
-      ? existing.stock
-      : Number.isFinite(incoming.stock)
-        ? incoming.stock
-        : existing.quantity + incoming.quantity;
-
-    existing.quantity = Math.min(
-      existing.quantity + incoming.quantity,
-      maxStock,
-    );
-  }
-
-  return Array.from(itemMap.values());
-};
-
-export const createCart = async (userId) => {
-  return createCartForOwner({ userId });
-};
-
-export const createGuestCart = async (guestId) => {
-  return createCartForOwner({ guestId });
-};
-
 export const createCartForOwner = async (owner) => {
   const normalizedOwner = normalizeOwner(owner);
 
@@ -74,7 +36,7 @@ export const createCartForOwner = async (owner) => {
     .get();
 
   if (!existingCart.empty) {
-    return { id: existingCart.docs[0].id, ...existingCart.docs[0].data() };
+    return formatDoc(existingCart.docs[0]);
   }
 
   const cartData = {
@@ -87,7 +49,7 @@ export const createCartForOwner = async (owner) => {
   };
 
   const docRef = await collection.add(cartData);
-  return { id: docRef.id, ...cartData };
+  return getCartById(docRef.id);
 };
 
 export const getCartByUserId = async (userId) => {
@@ -111,7 +73,7 @@ export const getCartByOwner = async (owner) => {
   if (snapshot.empty) return null;
 
   const doc = snapshot.docs[0];
-  return { id: doc.id, ...doc.data() };
+  return formatDoc(doc);
 };
 
 export const getCartById = async (cartId) => {
@@ -119,7 +81,7 @@ export const getCartById = async (cartId) => {
 
   if (!doc.exists) return null;
 
-  return { id: doc.id, ...doc.data() };
+  return formatDoc(doc);
 };
 
 export const addToCart = async (userId, productId, productData, quantity) => {
@@ -249,13 +211,6 @@ export const updateItemQuantityByOwner = async (
   return getCartById(cart.id);
 };
 
-/**
- * Clear entire cart (remove all items)
- */
-export const clearCart = async (userId) => {
-  return clearCartByOwner({ userId });
-};
-
 export const clearCartByOwner = async (owner) => {
   const cart = await getCartByOwner(owner);
 
@@ -270,15 +225,6 @@ export const clearCartByOwner = async (owner) => {
 
   return getCartById(cart.id);
 };
-
-/**
- * Calculate cart totals - already maintained in addToCart/updateQuantity
- * This is a utility to recalculate if needed
- */
-export const calculateCartTotals = async (userId) => {
-  return calculateCartTotalsByOwner({ userId });
-};
-
 export const calculateCartTotalsByOwner = async (owner) => {
   const cart = await getCartByOwner(owner);
 
@@ -295,41 +241,94 @@ export const calculateCartTotalsByOwner = async (owner) => {
   return getCartById(cart.id);
 };
 
-export const mergeGuestCartIntoUserCart = async (guestId, userId) => {
-  if (!guestId || !userId) return null;
-
-  const [guestCart, userCart] = await Promise.all([
-    getCartByGuestId(guestId),
-    getCartByUserId(userId),
-  ]);
-
-  if (!guestCart) {
-    return userCart || createCart(userId);
-  }
-
-  const ensuredUserCart = userCart || (await createCart(userId));
-  const mergedItems = mergeItems(
-    ensuredUserCart.items || [],
-    guestCart.items || [],
-  );
-  const { total, itemCount } = calculateTotalsFromItems(mergedItems);
-
-  await collection.doc(ensuredUserCart.id).update({
-    items: mergedItems,
-    total,
-    itemCount,
-    updatedAt: FieldValue.serverTimestamp(),
-  });
-
-  await collection.doc(guestCart.id).delete();
-
-  return getCartById(ensuredUserCart.id);
-};
-
-/**
- * Delete cart (soft/hard delete)
- */
+// Delete cart (soft/hard delete)
 export const deleteCart = async (cartId) => {
   await collection.doc(cartId).delete();
   return true;
 };
+
+// ////////////////////////
+
+// const mergeItems = (baseItems = [], incomingItems = []) => {
+//   const itemMap = new Map();
+
+//   for (const item of baseItems) {
+//     itemMap.set(item.productId, { ...item });
+//   }
+
+//   for (const incoming of incomingItems) {
+//     const existing = itemMap.get(incoming.productId);
+
+//     if (!existing) {
+//       itemMap.set(incoming.productId, { ...incoming });
+//       continue;
+//     }
+
+//     const maxStock = Number.isFinite(existing.stock)
+//       ? existing.stock
+//       : Number.isFinite(incoming.stock)
+//         ? incoming.stock
+//         : existing.quantity + incoming.quantity;
+
+//     existing.quantity = Math.min(
+//       existing.quantity + incoming.quantity,
+//       maxStock,
+//     );
+//   }
+
+//   return Array.from(itemMap.values());
+// };
+
+// export const createCart = async (userId) => {
+//   return createCartForOwner({ userId });
+// };
+
+// export const createGuestCart = async (guestId) => {
+//   return createCartForOwner({ guestId });
+// };
+
+/**
+ * Clear entire cart (remove all items)
+ */
+// export const clearCart = async (userId) => {
+//   return clearCartByOwner({ userId });
+// };
+
+/**
+ * Calculate cart totals - already maintained in addToCart/updateQuantity
+ * This is a utility to recalculate if needed
+ */
+// export const calculateCartTotals = async (userId) => {
+//   return calculateCartTotalsByOwner({ userId });
+// };
+
+// export const mergeGuestCartIntoUserCart = async (guestId, userId) => {
+//   if (!guestId || !userId) return null;
+
+//   const [guestCart, userCart] = await Promise.all([
+//     getCartByGuestId(guestId),
+//     getCartByUserId(userId),
+//   ]);
+
+//   if (!guestCart) {
+//     return userCart || createCart(userId);
+//   }
+
+//   const ensuredUserCart = userCart || (await createCart(userId));
+//   const mergedItems = mergeItems(
+//     ensuredUserCart.items || [],
+//     guestCart.items || [],
+//   );
+//   const { total, itemCount } = calculateTotalsFromItems(mergedItems);
+
+//   await collection.doc(ensuredUserCart.id).update({
+//     items: mergedItems,
+//     total,
+//     itemCount,
+//     updatedAt: FieldValue.serverTimestamp(),
+//   });
+
+//   await collection.doc(guestCart.id).delete();
+
+//   return getCartById(ensuredUserCart.id);
+// };

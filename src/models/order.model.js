@@ -1,26 +1,27 @@
 import db from "../config/firebase.js";
+import { formatDoc } from "../utils/format.js";
 
 const collection = db.collection("orders");
 
 export const createOrder = async (data) => {
   const doc = await collection.add(data);
-  return { id: doc.id, ...data };
+  return getOrderById(doc.id);
 };
 
 export const getOrderById = async (id) => {
   const doc = await collection.doc(id).get();
   if (!doc.exists) return null;
-  return { id: doc.id, ...doc.data() };
+  return formatDoc(doc);
 };
 
 export const getOrdersByUserId = async (userId) => {
   const snapshot = await collection.where("userId", "==", userId).get();
-  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  return snapshot.docs.map((doc) => formatDoc(doc));
 };
 
 export const getAllOrders = async () => {
   const snapshot = await collection.get();
-  return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  return snapshot.docs.map((doc) => formatDoc(doc));
 };
 
 export const updateOrderStatus = async (id, status) => {
