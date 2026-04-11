@@ -34,6 +34,7 @@ export const updateProfile = async (req, res, next) => {
             rest.password = bcrypt.hashSync(newPassword, 10);
         }
 
+        await updateUser(req.user.id, rest);
         const updatedUser = await findUserById(req.user.id);
         return sendSuccess(res, updatedUser);
     } catch (err) {
