@@ -90,40 +90,6 @@ export const updateOrderStatus = async (req, res) => {
 
     const paymentMethod = existingOrder.paymentMethod || "stripe";
 
-    // Handle cache payment method when admin confirms
-    if (
-      status === ORDER_STATUS.CONFIRMED &&
-      paymentMethod === PAYMENT_METHOD.CACHE &&
-      existingOrder.paymentStatus === PAYMENT_STATUS.PENDING
-    ) {
-      // Auto-approve cache payment when admin confirms
-      const order = await Order.updateOrder(req.params.id, {
-        status: ORDER_STATUS.PROCESSING,
-        paymentStatus: PAYMENT_STATUS.PAID,
-      });
-
-      const user = existingOrder.userEmail
-        ? { email: existingOrder.userEmail }
-        : await findUserById(existingOrder.userId);
-
-      try {
-        await sendEmail({
-          to: user?.email || req.user.email,
-          subject: `Order #${order.id} Confirmed - Payment Approved`,
-          html: `<p>Your order has been confirmed and payment approved by admin ✅</p>
-                 <p>Your order is now being processed.</p>
-                 <p>You will receive shipping details soon.</p>`,
-        });
-      } catch (emailErr) {
-        console.error("Order confirmation email failed:", emailErr);
-      }
-
-      return sendSuccess(res, {
-        message: `Order confirmed with cache payment auto-approved`,
-        order,
-      });
-    }
-
     const order = await Order.updateOrderStatus(req.params.id, status);
 
     const user = existingOrder.userEmail
