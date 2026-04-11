@@ -5,9 +5,8 @@ const checkPhone = async (req, res, next) => {
     try {
         const user = await findUserByPhone(req.body.phone);
 
-        if (!user) {
-            return sendError(res, "User not found", 404);
-        }
+        if (!user || user.isDeleted) return sendError(res, "User not found", 404);
+        if (!user.isApproved) return sendError(res, "Your account has been restricted", 403);
 
         req.user = user;
         next();

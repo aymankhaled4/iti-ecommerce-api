@@ -6,14 +6,11 @@ const checkEmail = async (req, res, next) => {
         const user = await findUserByEmail(req.body.email);
 
         if (req.url === "/register") {
-            if (user) {
-                return sendError(res, "Email already exists", 400);
-            }
+            if (user) return sendError(res, "Email already exists", 400);
             next();
         } else {
-            if (!user) {
-                return sendError(res, "User not found", 404);
-            }
+            if (!user || user.isDeleted) return sendError(res, "User not found", 404);
+            if (!user.isApproved) return sendError(res, "Your account has been restricted", 403);
             req.user = user;
             next();
         }
